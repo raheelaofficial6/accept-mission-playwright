@@ -16,17 +16,16 @@ export class CanvasPage {
     this.canvasHeading = page.getByRole("heading", { name: "Untitled canvas" });
     this.addSectionButton = page.getByRole("button", { name: "Add section" });
     this.emptyCanvasPrompt = page.getByText("Start building your canvas");
-    this.addPropertyButton = page
-      .getByRole("button", { name: "Add property" })
-      .first();
     this.saveTemplateButton = page.getByRole("button", {
       name: "Save template",
     });
 
-    // "Add property" side panel
+    // "Add property" field-picker panel — scoped by its search box rather
+    // than by heading text, since the "create a custom field" dialog it can
+    // open on top of itself shares the same "Add property" heading.
     this.addPropertyPanel = page
       .getByRole("dialog")
-      .filter({ hasText: "Add property" });
+      .filter({ has: page.getByPlaceholder("Search fields") });
     this.ideaTitleField = this.addPropertyPanel.getByText("Idea title", {
       exact: true,
     });
@@ -46,27 +45,34 @@ export class CanvasPage {
     console.log("✅ Canvas builder page has been loaded successfully...");
   }
 
-  //addSection — adds a section to the otherwise-empty canvas.
+  //addSection — on an empty canvas, "Add section" opens the field picker
+  // directly: a section is created by picking the field that seeds it.
   async addSection() {
     await this.addSectionButton.waitFor({ state: "visible" });
     await this.addSectionButton.click();
 
-    await this.emptyCanvasPrompt
-      .waitFor({ state: "hidden", timeout: SAFE_ACTION_TIMEOUT_MS })
-      .catch(() => {});
+    await expect(
+      this.addPropertyPanel,
+      "The field picker should open after clicking Add section",
+    ).toBeVisible({ timeout: SAFE_ACTION_TIMEOUT_MS });
 
-    console.log("✅ Section has been added to the canvas successfully...");
+    console.log("✅ Field picker has been opened successfully...");
   }
 
-  //addProperty — opens the property picker and adds the "Idea title" field.
+  //addProperty — picks the "Idea title" field from the already-open picker,
+  // which both adds the property and completes the section.
   async addProperty() {
-    await this.addPropertyButton.click();
-
-    await this.addPropertyPanel.waitFor({ state: "visible" });
     await this.ideaTitleField.waitFor({ state: "visible" });
     await this.ideaTitleField.click();
 
-    await this.page.keyboard.press("Escape");
+    await expect(
+      this.addPropertyPanel,
+      "The field picker should close once a field is picked",
+    ).toBeHidden({ timeout: SAFE_ACTION_TIMEOUT_MS });
+    await expect(
+      this.emptyCanvasPrompt,
+      'The "Start building your canvas" empty state should clear once a section is added',
+    ).toBeHidden({ timeout: SAFE_ACTION_TIMEOUT_MS });
 
     console.log("✅ Property has been added to the canvas successfully...");
   }
