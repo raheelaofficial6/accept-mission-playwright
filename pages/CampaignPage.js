@@ -287,11 +287,6 @@ export class CampaignPage {
   async verifyCampaignInList(campaignTitle) {
     const campaignEntry = this.page.getByText(campaignTitle, { exact: false });
 
-    // Same list/search eventual-consistency lag documented elsewhere in this
-    // suite (funnels, ideas, tasks — up to ~120s under load). There's no
-    // search box to retry here, so re-navigate to the list a few times in
-    // case the first load caught a stale cached response, rather than
-    // trusting one static snapshot to eventually resolve.
     let found = false;
     for (let attempt = 1; attempt <= 4 && !found; attempt++) {
       await this.campaignsLink.click();
