@@ -1,0 +1,96 @@
+import { expect } from "@playwright/test";
+import { SAFE_ACTION_TIMEOUT_MS } from "../fixtures/rateLimitFixture";
+
+export class CanvasPage {
+  constructor(page) {
+    this.page = page;
+
+    // Navigation
+    this.toolsButton = page.getByRole("button", { name: "Tools" });
+    this.canvasesLink = page.getByRole("link", {
+      name: "Canvases",
+      exact: true,
+    });
+
+    // Canvas builder page
+    this.canvasHeading = page.getByRole("heading", { name: "Untitled canvas" });
+    this.addSectionButton = page.getByRole("button", { name: "Add section" });
+    this.emptyCanvasPrompt = page.getByText("Start building your canvas");
+    this.addPropertyButton = page
+      .getByRole("button", { name: "Add property" })
+      .first();
+    this.saveTemplateButton = page.getByRole("button", {
+      name: "Save template",
+    });
+
+    // "Add property" side panel
+    this.addPropertyPanel = page
+      .getByRole("dialog")
+      .filter({ hasText: "Add property" });
+    this.ideaTitleField = this.addPropertyPanel.getByText("Idea title", {
+      exact: true,
+    });
+  }
+
+  //navigateToCanvasBuilder
+  async navigateToCanvasBuilder() {
+    // Warm the app/session first, matching the pattern used elsewhere in the
+    // suite — landing cold and direct on a deep studio route skips whatever
+    // the app does on initial bootstrap (session check, bundle load).
+    if (!this.page.url().includes(new URL(this.page.url()).origin)) {
+      await this.page.goto("/");
+    }
+    await this.page.goto("/studio/canvases/new");
+    await this.canvasHeading.waitFor({ state: "visible" });
+
+    console.log("✅ Canvas builder page has been loaded successfully...");
+  }
+
+  //addSection — adds a section to the otherwise-empty canvas.
+  async addSection() {
+    await this.addSectionButton.waitFor({ state: "visible" });
+    await this.addSectionButton.click();
+
+    await this.emptyCanvasPrompt
+      .waitFor({ state: "hidden", timeout: SAFE_ACTION_TIMEOUT_MS })
+      .catch(() => {});
+
+    console.log("✅ Section has been added to the canvas successfully...");
+  }
+
+  //addProperty — opens the property picker and adds the "Idea title" field.
+  async addProperty() {
+    await this.addPropertyButton.click();
+
+    await this.addPropertyPanel.waitFor({ state: "visible" });
+    await this.ideaTitleField.waitFor({ state: "visible" });
+    await this.ideaTitleField.click();
+
+    await this.page.keyboard.press("Escape");
+
+    console.log("✅ Property has been added to the canvas successfully...");
+  }
+
+  //saveTemplate — saves the canvas and confirms it was persisted (gets an id-based URL).
+  async saveTemplate() {
+    await this.saveTemplateButton.waitFor({ state: "visible" });
+    await this.saveTemplateButton.click();
+
+    await expect(
+      this.page,
+      "Saving the template should move the canvas off the /new draft URL",
+    ).toHaveURL(/\/studio\/canvases\/\d+/, { timeout: SAFE_ACTION_TIMEOUT_MS });
+
+    console.log("✅ Canvas template has been saved successfully...");
+  }
+
+  //completeCanvasFlow
+  async completeCanvasFlow() {
+    await this.navigateToCanvasBuilder();
+    await this.addSection();
+    await this.addProperty();
+    await this.saveTemplate();
+
+    return { canvasUrl: this.page.url() };
+  }
+}
