@@ -77,7 +77,8 @@ export class CanvasPage {
     console.log("✅ Property has been added to the canvas successfully...");
   }
 
-  //saveTemplate — saves the canvas and confirms it was persisted (gets an id-based URL).
+  //saveTemplate — saves the canvas and confirms it was persisted (moves off
+  // the /new draft URL onto the saved canvas's UUID-based /edit URL).
   async saveTemplate() {
     await this.saveTemplateButton.waitFor({ state: "visible" });
     await this.saveTemplateButton.click();
@@ -85,7 +86,9 @@ export class CanvasPage {
     await expect(
       this.page,
       "Saving the template should move the canvas off the /new draft URL",
-    ).toHaveURL(/\/studio\/canvases\/\d+/, { timeout: SAFE_ACTION_TIMEOUT_MS });
+    ).toHaveURL(/\/studio\/canvases\/[0-9a-f-]{36}\/edit/, {
+      timeout: SAFE_ACTION_TIMEOUT_MS,
+    });
 
     console.log("✅ Canvas template has been saved successfully...");
   }

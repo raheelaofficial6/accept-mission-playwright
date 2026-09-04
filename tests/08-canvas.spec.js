@@ -39,7 +39,7 @@ test("TC-08 — Canvas", async ({ page }) => {
 
     await expect(
       page,
-      "Should land on the saved canvas's id-based URL",
-    ).toHaveURL(/\/studio\/canvases\/\d+/);
+      "Should land on the saved canvas's UUID-based edit URL",
+    ).toHaveURL(/\/studio\/canvases\/[0-9a-f-]{36}\/edit/);
   });
 });
